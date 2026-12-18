@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logout } from "@/app/login/actions";
+import SyncStatus from "./SyncStatus";
 
 const LINKS = [
   { href: "/", label: "หน้าหลัก" },
@@ -42,11 +43,14 @@ export default function Nav() {
             );
           })}
         </nav>
-        <form action={logout} className="ml-auto shrink-0">
-          <button type="submit" className="px-2 py-4 text-sm text-slate-400 transition hover:text-slate-700">
-            ออกจากระบบ
-          </button>
-        </form>
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <SyncStatus />
+          <form action={logout}>
+            <button type="submit" className="px-2 py-4 text-sm text-slate-400 transition hover:text-slate-700">
+              ออกจากระบบ
+            </button>
+          </form>
+        </div>
       </div>
     </header>
   );

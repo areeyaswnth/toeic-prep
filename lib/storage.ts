@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { addDays, todayISO } from "./date";
+import { useSyncSettled } from "./sync-state";
 
 export const KEYS = {
   settings: "toeic.settings",
@@ -34,7 +35,14 @@ export interface Score {
   note?: string;
 }
 
-const EVENT = "toeic-storage";
+export const EVENT = "toeic-storage";
+
+const writeListeners = new Set<(key: string) => void>();
+/** Called after every successful writeLS; lib/sync.ts uses it to push changes. */
+export function onLocalWrite(fn: (key: string) => void): () => void {
+  writeListeners.add(fn);
+  return () => void writeListeners.delete(fn);
+}
 
 export function readLS<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -50,6 +58,7 @@ export function writeLS<T>(key: string, value: T): void {
   try {
     localStorage.setItem(key, JSON.stringify(value));
     window.dispatchEvent(new CustomEvent(EVENT, { detail: key }));
+    writeListeners.forEach((fn) => fn(key));
   } catch {
     /* storage full or disabled */
   }
@@ -99,12 +108,16 @@ export function defaultSettings(): Settings {
   return { startDate: start, examDate: addDays(start, PLAN_DAYS - 1), targetScore: 750 };
 }
 
-/** Settings are created on the client the first time, so "today" is the visitor's today. */
+/**
+ * Settings are created on the client the first time, so "today" is the visitor's today.
+ * Wait for the first sync so a new device pulls the saved settings instead of overwriting them.
+ */
 export function useSettings() {
   const [settings, setSettings, ready] = useLocalStorage<Settings | null>(KEYS.settings, null);
+  const synced = useSyncSettled();
   useEffect(() => {
-    if (ready && !settings) setSettings(defaultSettings());
-  }, [ready, settings, setSettings]);
+    if (ready && synced && !settings) setSettings(defaultSettings());
+  }, [ready, synced, settings, setSettings]);
   return [settings, setSettings as (s: Settings) => void] as const;
 }
 
