@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { logout } from "@/app/login/actions";
 
 const LINKS = [
   { href: "/", label: "หน้าหลัก" },
@@ -15,6 +16,7 @@ const LINKS = [
 
 export default function Nav() {
   const path = usePathname();
+  if (path === "/login") return null;
   return (
     <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
       <div className="mx-auto flex max-w-5xl items-center gap-4 px-4">
@@ -40,6 +42,11 @@ export default function Nav() {
             );
           })}
         </nav>
+        <form action={logout} className="ml-auto shrink-0">
+          <button type="submit" className="px-2 py-4 text-sm text-slate-400 transition hover:text-slate-700">
+            ออกจากระบบ
+          </button>
+        </form>
       </div>
     </header>
   );
